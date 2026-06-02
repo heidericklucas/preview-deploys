@@ -1,0 +1,29 @@
+name: PR preview
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency: preview-${{ github.ref }}
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Stamp build info
+        if: github.event.action != 'closed'
+        run: |
+          sed -i "s/{{SHA}}/${GITHUB_SHA::7}/g; s|{{REF}}|preview · PR #${{ github.event.number }}|g" site/index.html
+
+      # Deploys ./site to gh-pages under pr-preview/pr-<N>/, comments the URL on the PR, and
+      # removes the preview when the PR is closed — all with the built-in GITHUB_TOKEN.
+      - name: Deploy / update / tear down preview
+        uses: rossjrw/pr-preview-action@v1
+        with:
+          source-dir: site

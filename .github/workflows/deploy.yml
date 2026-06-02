@@ -1,0 +1,30 @@
+name: Deploy (production)
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency: deploy-production
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Stamp build info
+        run: |
+          sed -i "s/{{SHA}}/${GITHUB_SHA::7}/g; s|{{REF}}|production · main|g" site/index.html
+
+      - name: Deploy to GitHub Pages
+        uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          branch: gh-pages
+          folder: site
+          clean: true
+          # Keep the per-PR previews that live under pr-preview/ on the same branch.
+          clean-exclude: |
+            pr-preview/
